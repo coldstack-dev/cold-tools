@@ -255,8 +255,7 @@ On a fresh Ubuntu machine, after [Install](#install):
    the fix it prints, if any (see [Replay sandbox](#replay-sandbox)). This is the `local` backend: replays run
    in a bubblewrap sandbox on this machine. Inside a container, the container must also allow nested
    namespaces (for Incus, `security.nesting=true`), or `doctor` reports `Can't mount proc`. To replay somewhere
-   else, such as a VM or any host over SSH, set `COLDFIX_REPLAY_RUNNER` instead
-   ([Configured runner](docs/replay-backends.md#configured-runner)).
+   else, such as a VM or any host over SSH, set `COLDFIX_REPLAY_RUNNER` instead.
 2. Give Coldfix read access to your repositories' Actions runs: `export GH_TOKEN=<token>` (or `gh auth login`),
    and `export GITHUB_OWNER=<your GitHub user or organization>`.
 3. Set `COLDFIX_MODEL_CMD` to your model command (see [Advanced](#advanced)).

@@ -18,11 +18,11 @@ The local Linux sandbox disables networking. Coldbox job VMs block private-netwo
 
 The run used Coldverify `6504d12` in a disposable builder and Chrome over CDP. Coldverify recorded one passing suite test in each run.
 
-| Revision | Total after the click | Exit | Screenshot |
+| Revision | Total after the click | Exit | Screenshot (produced by `run.sh`) |
 | --- | ---: | ---: | --- |
-| Base | $19.00 | 1 | [Base PNG](evidence/comparison/.cold/flows/check-discount/base/artifacts/discount.png) |
-| Head | $18.00 | 0 | [Head PNG](evidence/comparison/.cold/flows/check-discount/head/artifacts/discount.png) |
+| Base | $19.00 | 1 | `evidence/comparison/.cold/flows/check-discount/base/artifacts/discount.png` |
+| Head | $18.00 | 0 | `evidence/comparison/.cold/flows/check-discount/head/artifacts/discount.png` |
 
-The comparison receipt records `checks.flows` as `PASS` and contains both PNG hashes. The overall strict receipt stays `INCOMPLETE` because there are no changed native test cases and no independent criteria evaluation. The unavailable endpoint produces `INCOMPLETE` for both the flow and the overall receipt. [Comparison receipt excerpt](evidence/comparison/receipt-excerpt.json), [unavailable endpoint receipt excerpt](evidence/unavailable/receipt-excerpt.json).
+The comparison receipt records `checks.flows` as `PASS` and contains both PNG hashes. The overall strict receipt stays `INCOMPLETE` because there are no changed native test cases and no independent criteria evaluation. The unavailable endpoint produces `INCOMPLETE` for both the flow and the overall receipt (written to `evidence/comparison/receipt-excerpt.json` and `evidence/unavailable/receipt-excerpt.json` by `run.sh`).
 
 The excerpts omit runtime commands and retain the original PNG paths and hashes. `run.sh` produces the full receipts.

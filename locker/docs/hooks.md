@@ -183,7 +183,7 @@ arguments. Routing has a 10-second deadline. Reviewer execution has a 120-second
 deadline. On POSIX it kills the reviewer process group. Wrappers must keep
 provider children in that group. Windows uses `taskkill /T` with a further
 10-second deadline. Keep the host timeout above those deadlines, as in the
-180-second example. The [model-routing reference](../rules/model-routing.md) owns
+180-second example. The `rules/model-routing.md` reference owns
 the shared routing instructions.
 
 ## Keep-going Stop hook
