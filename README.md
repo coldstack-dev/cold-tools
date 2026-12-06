@@ -1,6 +1,31 @@
-# Cold tools
+<p align="center">
+  <img src="assets/cold-tools-overview.png" alt="Cold Tools — 8 zero-bloat local CLI safety and ops tools for AI coding agents (6,150 tests passing, 9/9 CI green, Apache-2.0 & MIT)" width="100%" />
+</p>
 
-Standalone developer and ops tools from ColdStack. Each one runs on your own machine, works on its own, and has its own README and tests.
+<h1 align="center">Cold tools</h1>
+
+<p align="center">
+  <strong>8 standalone local-first developer and agent-ops CLIs from ColdStack.</strong><br/>
+  Zero cloud lock-in. Each tool runs on your own machine, works on its own, and ships with its own README and test suite.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ColdStack-dev/cold-tools/actions/workflows/ci.yml"><img src="https://github.com/ColdStack-dev/cold-tools/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0%20%2F%20MIT-blue.svg" alt="License: Apache-2.0 / MIT" /></a>
+  <a href="https://coldstack.dev/tools"><img src="https://img.shields.io/badge/catalog-coldstack.dev%2Ftools-f59e0b.svg" alt="Catalog" /></a>
+</p>
+
+---
+
+## 30-second quickstart
+
+```sh
+git clone https://github.com/ColdStack-dev/cold-tools.git
+cd cold-tools
+./test-all.sh root guard rewind
+```
+
+## Tools in this monorepo
 
 | Folder | Command | What it does |
 |---|---|---|
@@ -15,9 +40,18 @@ Standalone developer and ops tools from ColdStack. Each one runs on your own mac
 
 Each tool's README covers its install steps, requirements and limits. Browse them all at [coldstack.dev/tools](https://coldstack.dev/tools).
 
-## Looking for cartridges or memory?
+## Part of ColdStack
 
-The AI stack lives in [ColdStack-dev/coldstack](https://github.com/ColdStack-dev/coldstack): ColdMemory, the read-only connectors, and the `.cold` cartridge loader. Note the two similar names: `cold-verify` in that repo checks a signed `.cold` model cartridge, while `coldverify` here checks a code change.
+`cold-tools` is the local agent-ops layer of the open-source ColdStack ecosystem:
+
+| Repository | What it provides | Quickstart / Release |
+|---|---|---|
+| [**`ColdStack-dev/coldstack`**](https://github.com/ColdStack-dev/coldstack) | **ColdMemory** (zero-dep 196-token local MCP memory, `<25 MB` live `watch`, Karpathy `llm-wiki` stale detection) + `.cold` cartridge loader & zero-GB Hugging Face GGUF scanner (`cold-cartridge scan --hf`). | `uvx coldmemory demo` · [v0.4.2](https://github.com/ColdStack-dev/coldstack/releases/tag/v0.4.2) |
+| [**`ColdStack-dev/cold-cartridges`**](https://github.com/ColdStack-dev/cold-cartridges) | Apache-2.0 signed `.cold` bundles & direct `.adapter.gguf` drop-ins (`diff-patch-v1` `97/100`, `code-reviewer-v1` `96.55%` F1, `resume-builder-v4` `57/57`, `ui-editorial-v1` `3.75x`) with Ed25519 eval receipts. | `llama-server --lora` · [v1.2.0](https://github.com/ColdStack-dev/cold-cartridges/releases/tag/v1.2.0) |
+| [**`ColdStack-dev/coldvoice-compile`**](https://github.com/ColdStack-dev/coldvoice-compile) | **ColdVoice Compile** (`~80 ms` zero-GPU CPU `style-card` extractor + private `129 MB` local voice LoRA compiler + offline fail-closed Ed25519 receipt verifier). | `coldvoice-compile style-card` · [v0.2.2](https://github.com/ColdStack-dev/coldvoice-compile/releases/tag/v0.2.2) |
+| [**`ColdStack-dev/coldvoice-bench`**](https://github.com/ColdStack-dev/coldvoice-bench) | Reproducible MIT voice-transfer and fact-lock evaluation harness. | [v1.2.0](https://github.com/ColdStack-dev/coldvoice-bench/releases/tag/v1.2.0) |
+
+> **Name note:** `cold-verify` in [`ColdStack-dev/coldstack`](https://github.com/ColdStack-dev/coldstack) checks a signed `.cold` model cartridge, while `coldverify` here (`verify/`) checks a code change.
 
 ## Run the tests
 
