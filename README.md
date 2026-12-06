@@ -1,21 +1,10 @@
-<p align="center">
-  <img src="assets/cold-tools-overview.png" alt="Cold Tools — 8 zero-bloat local CLI safety and ops tools for AI coding agents (6,150 tests passing, 9/9 CI green, Apache-2.0 & MIT)" width="100%" />
-</p>
+# Cold tools
 
-<h1 align="center">Cold tools</h1>
+**8 standalone local-first developer and agent-ops CLIs from ColdStack.** Zero cloud lock-in. Each tool runs on your own machine, works on its own, and ships with its own README and test suite.
 
-<p align="center">
-  <strong>8 standalone local-first developer and agent-ops CLIs from ColdStack.</strong><br/>
-  Zero cloud lock-in. Each tool runs on your own machine, works on its own, and ships with its own README and test suite.
-</p>
-
-<p align="center">
-  <a href="https://github.com/ColdStack-dev/cold-tools/actions/workflows/ci.yml"><img src="https://github.com/ColdStack-dev/cold-tools/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0%20%2F%20MIT-blue.svg" alt="License: Apache-2.0 / MIT" /></a>
-  <a href="https://coldstack.dev/tools"><img src="https://img.shields.io/badge/catalog-coldstack.dev%2Ftools-f59e0b.svg" alt="Catalog" /></a>
-</p>
-
----
+[![CI](https://github.com/ColdStack-dev/cold-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/ColdStack-dev/cold-tools/actions/workflows/ci.yml)
+[![License: Apache-2.0 / MIT](https://img.shields.io/badge/license-Apache--2.0%20%2F%20MIT-blue.svg)](LICENSE)
+[![Catalog](https://img.shields.io/badge/catalog-coldstack.dev%2Ftools-111111.svg)](https://coldstack.dev/tools)
 
 ## 30-second quickstart
 
@@ -46,7 +35,7 @@ Each tool's README covers its install steps, requirements and limits. Browse the
 
 | Repository | What it provides | Quickstart / Release |
 |---|---|---|
-| [**`ColdStack-dev/coldstack`**](https://github.com/ColdStack-dev/coldstack) | **ColdMemory** (zero-dep 196-token local MCP memory, `<25 MB` live `watch`, Karpathy `llm-wiki` stale detection) + `.cold` cartridge loader & zero-GB Hugging Face GGUF scanner (`cold-cartridge scan --hf`). | `uvx coldmemory demo` · [v0.4.2](https://github.com/ColdStack-dev/coldstack/releases/tag/v0.4.2) |
+| [**`ColdStack-dev/coldstack`**](https://github.com/ColdStack-dev/coldstack) | **ColdMemory** (zero-dep 196-token local MCP memory, `<25 MB` live `watch --install-service`, Karpathy `llm-wiki` stale detection) + `.cold` cartridge loader & zero-GB Hugging Face GGUF scanner (`cold-cartridge scan --hf`). | `uvx coldmemory demo` · [v0.4.3](https://github.com/ColdStack-dev/coldstack/releases/tag/v0.4.3) |
 | [**`ColdStack-dev/cold-cartridges`**](https://github.com/ColdStack-dev/cold-cartridges) | Apache-2.0 signed `.cold` bundles & direct `.adapter.gguf` drop-ins (`diff-patch-v1` `97/100`, `code-reviewer-v1` `96.55%` F1, `resume-builder-v4` `57/57`, `ui-editorial-v1` `3.75x`) with Ed25519 eval receipts. | `llama-server --lora` · [v1.2.0](https://github.com/ColdStack-dev/cold-cartridges/releases/tag/v1.2.0) |
 | [**`ColdStack-dev/coldvoice-compile`**](https://github.com/ColdStack-dev/coldvoice-compile) | **ColdVoice Compile** (`~80 ms` zero-GPU CPU `style-card` extractor + private `129 MB` local voice LoRA compiler + offline fail-closed Ed25519 receipt verifier). | `coldvoice-compile style-card` · [v0.2.2](https://github.com/ColdStack-dev/coldvoice-compile/releases/tag/v0.2.2) |
 | [**`ColdStack-dev/coldvoice-bench`**](https://github.com/ColdStack-dev/coldvoice-bench) | Reproducible MIT voice-transfer and fact-lock evaluation harness. | [v1.2.0](https://github.com/ColdStack-dev/coldvoice-bench/releases/tag/v1.2.0) |
