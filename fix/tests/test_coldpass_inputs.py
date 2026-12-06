@@ -1,5 +1,7 @@
 import copy
 import json
+import os
+from pathlib import Path
 import unittest
 import hashlib
 import shutil
@@ -9,6 +11,22 @@ from unittest.mock import patch
 
 import coldfix as c
 import test_coldpass_sources as fixtures
+
+
+def _sandbox_python_runtime():
+    binary = shutil.which('python3', path=os.defpath) or shutil.which('python3') or sys.executable
+    version = subprocess.check_output(
+        [binary, '-c', 'import sys; print(sys.version.split()[0])'],
+        text=True,
+    ).strip()
+    return dict(
+        name='python3',
+        version=version,
+        sha256=hashlib.sha256(Path(binary).read_bytes()).hexdigest(),
+    )
+
+
+_SANDBOX_RUNTIME = _sandbox_python_runtime()
 
 
 class ColdpassInputTests(unittest.TestCase):
@@ -44,7 +62,7 @@ class ColdpassInputTests(unittest.TestCase):
                     witness=dict(check=check, check_sha256=c.digest(check), cwd='.',
                                  argv=['python3', '-m', 'unittest', '-v', 'test_behavior.Import.test_sibling'],
                                  expected_failure='test_sibling (test_behavior.Import.test_sibling)',
-                                 runtime=dict(name='python3', version=sys.version.split()[0], sha256=hashlib.sha256(__import__('pathlib').Path(shutil.which('python3')).read_bytes()).hexdigest()),
+                                 runtime=dict(_SANDBOX_RUNTIME),
                                  setup=[], dependencies=[]),
                     upstream=dict(after=self.after, fix_commit=self.after,
                                   evidence='https://github.com/example/project/commit/' + self.after,
