@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parent
+PYTHON_FLOOR = (3, 12)
+PUBLISH_TOKENS = ('GH_TOKEN', 'GITHUB_TOKEN')
+HOST = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?')
+COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
+EXPLICIT = ('base', 'head', 'test_command')
+EXPLICIT_CONFLICTS = ('compat', 'deployed', 'cache', 'publish_check', 'no_repro_reason', 'require_receipt', 'history',
+                      'criteria_check', 'criteria_verifier', 'preview')
+GIT_LOCATION = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR',
+                'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES')
+
+
+def verifier():
+    import tomllib
+    number = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    stamp = ROOT / 'COMMIT'
+    stamped = stamp.read_text(encoding='utf-8').strip() if stamp.is_file() else '$Format'
+    if not stamped.startswith('$Format'):
+        return {'version': number, 'commit': stamped or None}
+    env = {key: value for key, value in os.environ.items() if key not in GIT_LOCATION}
+    try:
+        found = subprocess.run(['git', '-C', str(ROOT), 'describe', '--always', '--dirty', '--abbrev=12'],
+                               text=True, capture_output=True, env=env)
+    except FileNotFoundError:
+        return {'version': number, 'commit': None}
+    return {'version': number, 'commit': found.stdout.strip() if found.returncode == 0 else None}
+
+
+def deployed_target(text):
+    url = urlsplit(text) if text.isprintable() and ' ' not in text else None
+    if HOST.fullmatch(text) or url and url.scheme in ('http', 'https') and url.hostname and not url.username and not url.password:
+        return text
+    raise argparse.ArgumentTypeError(f'{text!r} is not an http(s) URL or a host name; '
+                                     'pass credentials through the flow\'s environment, never in the target')
+
+
+def commit_sha(text):
+    if COMMIT.fullmatch(text):
+        return text
+    raise argparse.ArgumentTypeError(f'{text!r} is not a full lowercase commit SHA')
+
+
+def explicit_error(args):
+    given = [name for name in EXPLICIT if getattr(args, name) is not None]
+    if not given:
+        if args.suite_command is not None:
+            return '--suite-command needs --base, --head and --test-command'
+        return '--install-command needs --base, --head and --test-command' if args.install_command is not None else None
+    if len(given) < len(EXPLICIT):
+        return '--base, --head and --test-command go together'
+    if not args.test_command.strip():
+        return '--test-command cannot be empty'
+    if args.install_command is not None and not args.install_command.strip():
+        return '--install-command cannot be empty'
+    if args.suite_command is not None and not args.suite_command.strip():
+        return '--suite-command cannot be empty'
+    conflicts = ['--' + name.replace('_', '-') for name in EXPLICIT_CONFLICTS if getattr(args, name)]
+    if conflicts:
+        return '--test-command cannot be combined with ' + ', '.join(conflicts)
+    return None
+
+
+def parser():
+    verify = argparse.ArgumentParser(prog='coldverify', description='Run a repository\'s verify recipe and report PASS only with fresh proof',
+                                     epilog='Use coldverify init to create a workflow or coldverify proof-card RECEIPT to format a receipt.')
+    verify.add_argument('--version', action='store_true', help='Print the version and commit, then exit')
+    verify.add_argument('--json', action='store_true', help='Print a versioned JSON result to stdout and diagnostics to stderr')
+    verify.add_argument('--claim', help='What the change claims to do; defaults to the "## Claim" section of the PR description')
+    verify.add_argument('--builder-model', action='append', default=[],
+                        help='A model that built the change; repeat for each. The acceptance-criteria verifier excludes them. A PR\'s "Builder-Model: MODEL" lines must name the same models')
+    verify.add_argument('--criteria-verifier', nargs=4, metavar=('PROVIDER', 'MODEL', 'EFFORT', 'EXECUTABLE'),
+                        help='Use a trusted standalone criteria adapter executable outside the checkout')
+    verify.add_argument('--no-repro-reason', help='Record why no repro test is possible; the run is then INCOMPLETE, never PASS')
+    verify.add_argument('--ci', action='store_true', help='Run ordinary CI without the interactive verification-skill prerequisite; in a GitHub Actions job a strict --ci run '
+                        'without --publish-check is the merge gate: it exits 1 only for failing tests or flows, a secret or lesson-check '
+                        'finding, or a bug fix without a working repro, and 0 otherwise')
+    verify.add_argument('--compat', action='store_true',
+                        help="Give ColdStack's verify gate's verdicts: a repro only for bug fixes, no claim or receipt, and the recipe's exit code")
+    verify.add_argument('--bug-fix', action='store_true', help='Treat the change as a bug fix even without a bug-fix title, branch or body: --compat and merge-gate runs then fail without a working repro')
+    verify.add_argument('--no-cache', action='store_true', help='Never reuse steps; strict runs reuse steps only with --cache, --compat runs by default')
+    verify.add_argument('--cache', action='store_true',
+                        help='Strict: for a normal-risk change, reuse the test run of a trusted PASS receipt whose tree, recipe and '
+                             'environment hashes all match; otherwise reuse cached steps, which makes the run INCOMPLETE')
+    verify.add_argument('--gate', action='store_true', help='Release or merge-gate run: reuse a cached step only for the exact same tree')
+    verify.add_argument('--publish-check', action='store_true',
+                        help='In a GitHub Actions job, publish a "coldverify receipt" check run as workflow evidence')
+    verify.add_argument('--require-receipt', action='store_true',
+                        help='Require a Coldbox App receipt with a criteria PASS for the current suite, repro base and head, and claim; '
+                             'use --claim before opening a PR')
+    verify.add_argument('--criteria-check', type=int, metavar='PR',
+                        help='On a trusted host, never in CI: derive and link the acceptance criteria for this PR\'s head from its '
+                             'strict receipt and print them; with --publish-check, post them as a "coldverify criteria" check run')
+    verify.add_argument('--host-receipt', nargs=3, metavar=('PR', 'BASE', 'HEAD'),
+                        help='On the trusted host, never in CI: read the Coldbox base and head host receipts on stdin and print '
+                             'the "coldverify receipt" check run for this PR, base and head; run in a clean checkout of HEAD')
+    verify.add_argument('--manifest', action='store_true',
+                        help='With --host-receipt: print the paired Coldbox suite manifest derived from the PR claim instead')
+    verify.add_argument('--trusted-suite', type=Path, metavar='FILE',
+                        help='On a Coldbox host, check the committed HEAD with a host-selected suite and verify the host receipt')
+    verify.add_argument('--deployed', type=deployed_target, metavar='URL_OR_HOST',
+                        help='Run only the flows that read COLD_DEPLOYED_TARGET, once, against this live target, and write the receipt; '
+                             'no repro or tests. The flows must only read from the target')
+    verify.add_argument('--stop-hook', action='store_true',
+                        help='For an agent Stop hook: exit 0 only when the last receipt in this checkout is PASS for the current '
+                             'commit and nothing is uncommitted or untracked; otherwise exit 2 with the reason on stderr, or exit 0 with a '
+                             'warning when the hook input says the turn was already continued (stop_hook_active). '
+                             'Reads local files only and runs no tests')
+    verify.add_argument('--history', action='store_true',
+                        help="Print how often each proof strategy gave each verdict per change type, from this clone's receipt archive")
+    verify.add_argument('--base', type=commit_sha, metavar='SHA',
+                        help='With --head and --test-command: the commit the test command must fail on (exit 1)')
+    verify.add_argument('--head', type=commit_sha, metavar='SHA',
+                        help='With --base and --test-command: the checked-out commit the test command must pass on')
+    verify.add_argument('--test-command', metavar='COMMAND',
+                        help='Untrusted shell command run on --base (with the head\'s changed test files) and on --head, '
+                             'in place of the PR repro; runs only in a Coldbox guest or with COLD_VERIFY_BACKEND=local')
+    verify.add_argument('--install-command', metavar='COMMAND',
+                        help='With --test-command: untrusted shell command run before it in each of the base and head '
+                             'worktrees, so each side builds its own dependencies; it gets network, the test does not')
+    verify.add_argument('--suite-command', metavar='COMMAND',
+                        help='With --test-command: run the suite in a fresh sandboxed checkout of --head')
+    verify.add_argument('--preview', '--explain-skips', action='store_true', dest='preview',
+                        help='Print which tests would run or be skipped, and which filter decided, without running anything')
+    return verify
+
+
+def opted_out(target):
+    try:
+        report = json.loads((target / '.cold/verify-repro.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return False
+    return report.get('result') == 'INCOMPLETE' and bool(report.get('opt_out_reason'))
+
+
+def dotted(numbers):
+    return '.'.join(map(str, numbers))
+
+
+def path_python():
+    python = shutil.which('python3')
+    if not python:
+        return 'no python3 on PATH', ()
+    found = subprocess.run([python, '-I', '-c', 'import sys; print(*sys.version_info[:3])'], text=True, capture_output=True)
+    return python, tuple(map(int, found.stdout.split())) if found.returncode == 0 else ()
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    options = argv[:argv.index('--')] if '--' in argv else argv
+    if not any(option.partition('=')[0] in ('--j', '--js', '--jso', '--json') for option in options):
+        try:
+            return dispatch(argv)
+        except OSError as error:
+            print(f'COLDVERIFY INCOMPLETE: {error}', file=sys.stderr, flush=True)
+            return 2
+    output = {'schema_version': 1}
+    sys.stdout.flush()
+    with os.fdopen(os.dup(sys.stdout.fileno()), 'w', encoding='utf-8') as stdout:
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+        try:
+            code = dispatch(argv, output)
+        except SystemExit as error:
+            if error.code not in (0, 2):
+                raise
+            code = error.code
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f'COLDVERIFY INCOMPLETE: {error}', file=sys.stderr, flush=True)
+            code = 2
+        finally:
+            sys.stdout.flush()
+            os.dup2(stdout.fileno(), sys.stdout.fileno())
+        output['exit_code'] = code if code in (0, 1, 2) else 2
+        if code != output['exit_code']:
+            print(f'COLDVERIFY INCOMPLETE: command returned exit {code}', file=sys.stderr, flush=True)
+        print(json.dumps(output), file=stdout, flush=True)
+    return output['exit_code']
+
+
+def dispatch(argv, output=None):
+    if sys.version_info < PYTHON_FLOOR:
+        floor = dotted(PYTHON_FLOOR)
+        print(f'coldverify needs Python {floor} or newer; {sys.executable} is Python {dotted(sys.version_info[:3])}',
+              file=sys.stderr, flush=True)
+        return 2
+    subcommands = ('init', 'proof-card')
+    if len(argv) > 1 and argv[0] == '--json' and argv[1] in subcommands:
+        argv = [argv[1], argv[0], *argv[2:]]
+    if argv and argv[0] in subcommands:
+        sys.path.insert(0, str(ROOT / 'ci'))
+        from verify_quickstart import run as quickstart_run
+        return quickstart_run(argv, output)
+    cli = parser()
+    return run(cli.parse_args(argv), cli, output)
+
+
+def run(args, cli, output=None):
+    if args.trusted_suite is not None and any(value != cli.get_default(name) for name, value in vars(args).items()
+                                              if name not in ('trusted_suite', 'json')):
+        cli.error('--trusted-suite runs on its own')
+    if args.stop_hook and any(value != cli.get_default(name) for name, value in vars(args).items()
+                              if name not in ('stop_hook', 'json')):
+        cli.error('--stop-hook runs on its own')
+    if args.host_receipt is not None:
+        if any(value != cli.get_default(name) for name, value in vars(args).items()
+               if name not in ('host_receipt', 'manifest', 'json')):
+            cli.error('--host-receipt runs on its own')
+        if not (re.fullmatch(r'[1-9][0-9]*', args.host_receipt[0])
+                and all(COMMIT.fullmatch(sha) for sha in args.host_receipt[1:])):
+            cli.error('--host-receipt takes a PR number and full lowercase base and head commit SHAs')
+    elif args.manifest:
+        cli.error('--manifest needs --host-receipt')
+    problem = explicit_error(args)
+    if problem:
+        print(problem, file=sys.stderr, flush=True)
+        return 2
+    if args.version:
+        found = verifier()
+        if output is None:
+            print(f"coldverify {found['version']} ({found['commit'] or 'unknown commit'})", flush=True)
+        else:
+            output['data'] = found
+        return 0
+    if args.stop_hook:
+        sys.path.insert(0, str(ROOT / 'ci'))
+        import verify_stop
+        return verify_stop.run(Path.cwd())
+    python, found = path_python()
+    if found < PYTHON_FLOOR:
+        floor = dotted(PYTHON_FLOOR)
+        print(f'coldverify needs Python {floor} or newer as python3 on PATH, which runs the verify scripts; '
+              f'{python} is Python {dotted(found) or "unknown"}', file=sys.stderr, flush=True)
+        return 2
+    env = {key: value for key, value in os.environ.items() if key not in GIT_LOCATION}
+    top = subprocess.run(['git', 'rev-parse', '--show-toplevel'], text=True, capture_output=True, env=env)
+    target = Path(top.stdout.strip()) if top.returncode == 0 else Path.cwd()
+    sys.path.insert(0, str(ROOT / 'ci'))
+    if args.trusted_suite is not None and top.returncode == 0:
+        from verify_backend import Unavailable, trusted_suite
+        from verify_context import coldbox_guest
+        try:
+            if os.environ.get('GITHUB_ACTIONS') == 'true' or coldbox_guest():
+                raise Unavailable('the trusted suite requires a Coldbox host')
+            result, reason = trusted_suite(target, args.trusted_suite, env)
+        except Unavailable as error:
+            result, reason = 'INCOMPLETE', str(error)
+        print(f'TESTS {result}: {reason}', flush=True)
+        return {'PASS': 0, 'FAIL': 1, 'INCOMPLETE': 2}[result]
+    if args.host_receipt is not None:
+        import verify_receipt
+        number, base, head = args.host_receipt
+        return verify_receipt.host_receipt(target, int(number), base, head, verifier(),
+                                           None if args.manifest else sys.stdin, output=output)
+    if args.preview:
+        import verify_filter
+        return verify_filter.preview(target)
+    if top.returncode and not args.compat:
+        print(f'COLDVERIFY INCOMPLETE: {target} is not a Git checkout; run coldverify inside a Git repository', flush=True)
+        return 2
+    if args.deployed and args.require_receipt:
+        print('--deployed cannot be combined with --require-receipt: a deployed run proves the target, not the change',
+              file=sys.stderr, flush=True)
+        return 2
+    if args.history:
+        import verify_history
+        return verify_history.show(target, output=output)
+    if args.criteria_check:
+        if args.builder_model:
+            print('COLDVERIFY CRITERIA INCOMPLETE: --criteria-check resolves its builder from T3', flush=True)
+            return 2
+        import verify_receipt
+        return verify_receipt.criteria_check(target, args.criteria_check, args.publish_check, output=output)
+    if args.require_receipt:
+        import verify_explicit
+        import verify_receipt
+        result, reason = verify_explicit.require_current(target, args.claim)
+        print(f'COLDVERIFY RECEIPT {result}: {reason}', flush=True)
+        return verify_receipt.CODES.get(result, 1)
+    from verify_context import coldbox_guest
+    if args.cache and not args.compat and (os.environ.get('GITHUB_ACTIONS') == 'true' or coldbox_guest()):
+        print('COLDVERIFY INCOMPLETE: strict --cache is refused in CI because the suite must run fresh; '
+              'run without --cache', flush=True)
+        return 2
+    if args.publish_check and args.compat:
+        print('--publish-check needs a strict run; --compat writes no receipt', file=sys.stderr, flush=True)
+        return 2
+    if args.deployed and (args.compat or args.publish_check):
+        print('--deployed cannot be combined with --compat or --publish-check: a deployed run proves the target, not the change',
+              file=sys.stderr, flush=True)
+        return 2
+    skill = ROOT / 'skills/create-verification-skill/SKILL.md'
+    print('Proof workflow: read and follow ' + str(skill), flush=True)
+    explicit = args.test_command is not None
+    if not (args.ci or explicit) and not any(target.glob('.*/skills/verify-*/SKILL.md')):
+        print('Missing project verification skill. Run create-verification-skill before coldverify.', flush=True)
+        if output is not None:
+            output['reason'] = 'missing-verification-skill'
+        return 2
+    import verify_receipt
+    import verify_repro_transport
+    import verify_trace
+    command = ['bash', str(ROOT / 'ci/fleet-verify.sh')]
+    pull = pull_error = None
+    if not (args.compat or explicit):
+        try:
+            pull = verify_receipt.pull_request(target)
+        except verify_receipt.PullRequestUnknown as error:
+            pull_error = str(error)
+    claim = (args.claim or (verify_receipt.claim_from(pull[1]) if pull else '')).strip()
+    builders = list(dict.fromkeys(model.strip() for model in args.builder_model if model.strip()))
+    declared = verify_receipt.builders_from(pull[1]) if pull else None
+    with verify_receipt.checkout_run(target, 'coldverify ' + verifier()['version']):
+        if args.compat:
+            repro = verify_repro_transport.run(target, args.bug_fix, args.no_repro_reason)
+            if repro == 2 and not opted_out(target):
+                print("FAIL: --compat: ColdStack's verify gate fails a bug fix whose repro is incomplete", file=sys.stderr, flush=True)
+            if repro and not (repro == 2 and opted_out(target)):
+                return 1
+            import verify_fastlane
+            lane = verify_fastlane.run(target)
+            if lane is not None:
+                return lane
+            return verify_trace.run(command, target, env=env, gate=args.gate, no_cache=args.no_cache, ci=args.ci, strict=False)
+        if explicit:
+            import verify_explicit
+            checkout = subprocess.run(['git', '-C', str(target), 'rev-parse', 'HEAD'], text=True, capture_output=True, env=env).stdout.strip()
+            if checkout != args.head and args.suite_command is None:
+                print(f'HEAD is {checkout or "unknown"}, not --head {args.head}; check out --head first', file=sys.stderr, flush=True)
+                return 2
+            repro = verify_explicit.run(target, args.base, args.head, args.test_command, args.install_command,
+                                        args.suite_command)
+            unwritable = block = None
+            try:
+                block = verify_explicit.body_block(target, args.head, claim)
+            except OSError as error:
+                unwritable = f'could not write {verify_explicit.BLOCK_PATH}: {error}'
+                print('COLDVERIFY INCOMPLETE: ' + unwritable, file=sys.stderr, flush=True)
+            if block:
+                print('PR body block: ' + block, flush=True)
+            code = verify_receipt.finish(target, claim, None, repro, ['coldverify', *sys.argv[1:]], verifier(), None, builders,
+                                         claim_source='coldverify --claim', suite_revision=args.head if args.suite_command else None)
+            return 2 if unwritable and code == 0 else code
+        withheld = {key: os.environ.pop(key) for key in PUBLISH_TOKENS if args.publish_check and key in os.environ}
+        env = {key: value for key, value in env.items() if key not in withheld}
+        import verify_flows
+        repro = repro_evidence = hashes = claim_type = None
+        merge_gate = args.ci and not (args.publish_check or args.deployed) and os.environ.get('GITHUB_ACTIONS') == 'true'
+        if args.deployed:
+            flows = verify_flows.deployed(target, args.deployed)
+        else:
+            import verify_fastlane
+            failed = merge_gate and verify_fastlane.scans(target)
+            if failed:
+                return failed
+            try:
+                claim_type = verify_receipt.claim_type_from(pull[1]) if merge_gate and pull else None
+            except verify_receipt.HostInputs as error:
+                print(f'COLDVERIFY CI INCOMPLETE: {error}', flush=True)
+                return 2
+            docs = merge_gate and claim_type in (None, 'docs') and verify_fastlane.docs_only(target)
+            if claim_type == 'docs' and not docs:
+                print('COLDVERIFY CI INCOMPLETE: the PR claims "Claim-Type: docs" but the change is not docs only', flush=True)
+                return 2
+            broken = verify_fastlane.broken_links(target, docs) if claim_type == 'docs' else []
+            if broken:
+                print('COLDVERIFY CI FAIL: docs check: ' + '; '.join(broken[:20]), flush=True)
+                return 1
+            if docs:
+                checked = ', links and UTF-8 checked' if claim_type == 'docs' else ''
+                print(f'COLDVERIFY CI PASS: docs only ({len(docs)} .md file(s), none named by another tracked file{checked}). '
+                      'THE TESTS DID NOT RUN on this pull request and nothing was verified; the push to main runs the full suite.',
+                      flush=True)
+                return 0
+            import verify_history
+            verify_history.announce(target)
+            repro = verify_repro_transport.run(target, True, args.no_repro_reason, exercised=True)
+            repro_evidence = verify_receipt.read(target / verify_receipt.REPRO_PATH)
+            hashes = verify_receipt.fingerprint(target, repro_evidence, verifier(), env)
+            os.environ.update(withheld)
+            reused = args.cache and not args.no_cache and verify_receipt.reuse(target, hashes, pull, claim)
+            withheld = {key: os.environ.pop(key) for key in withheld}
+            if not reused:
+                verify_trace.run(command, target, env=env, gate=args.gate, no_cache=args.no_cache or not args.cache, ci=args.ci)
+            flows = verify_flows.run(target, repro_evidence or {})
+        os.environ.update(withheld)
+        source = 'coldverify --claim' if (args.claim or '').strip() else 'pull request'
+        code = verify_receipt.finish(target, claim, pull, repro, ['coldverify', *sys.argv[1:]], verifier(), pull_error, builders,
+                                     args.publish_check, source, hashes, args.deployed, declared, flows=flows, repro=repro_evidence,
+                                     criteria_adapter=args.criteria_verifier)
+        if not merge_gate:
+            return code
+        needs_repro = args.bug_fix or claim_type in ('bugfix', 'feature') or verify_repro_transport.bug_fix(target)[2]
+        return verify_receipt.ci_exit(verify_receipt.read(target / verify_receipt.RECEIPT_JSON), needs_repro, claim_type)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

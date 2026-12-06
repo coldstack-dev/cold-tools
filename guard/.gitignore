@@ -1,0 +1,12 @@
+.worktrees/
+__pycache__/
+*.egg-info/
+build/
+dist/
+config.json
+state/
+/training/**/*.jsonl
+/training/data/
+/training/output/
+
+/.scratch/

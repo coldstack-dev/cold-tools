@@ -1,0 +1,340 @@
+{
+  "quickstart": [
+    {
+      "file": "docs/reference.md",
+      "line": 10,
+      "argv": [
+        "python3",
+        "-m",
+        "pip",
+        "install",
+        "."
+      ]
+    },
+    {
+      "file": "docs/reference.md",
+      "line": 16,
+      "argv": [
+        "python3",
+        "-m",
+        "coldcleaner",
+        "--help"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "role": "tests",
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ]
+    },
+    {
+      "role": "lint",
+      "argv": ["shellcheck", ".fleet/verify.sh"]
+    }
+  ],
+  "verify_tools": ["shellcheck"],
+  "approvals": [
+    {
+      "scope": "tree",
+      "kind": "email",
+      "path": "coldcleaner/reclaim.py",
+      "fingerprint": "3de132cd98be7bf2",
+      "reason": "Public Git SSH URL syntax with the fixed git user, not a personal identity."
+    },
+    {
+      "scope": "tree",
+      "kind": "ipv6",
+      "path": "coldcleaner/reclaim_probe.py",
+      "fingerprint": "71546855d6279ef7",
+      "reason": "NTFS alternate data stream name, not an IP address."
+    },
+    {
+      "scope": "tree",
+      "kind": "internal-host",
+      "path": "rules.example.toml",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "tree",
+      "kind": "internal-host",
+      "path": "rules.toml",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "tree",
+      "kind": "internal-host",
+      "path": "tests/test_hosts.py",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "c033a7efb16d867f",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "1f19107742728ff8",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "ed9203c8078e4c6b",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "66ae9804fdfebde9",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "email",
+      "path": "coldcleaner/reclaim.py",
+      "fingerprint": "3de132cd98be7bf2",
+      "reason": "Public Git SSH URL syntax with the fixed git user, not a personal identity."
+    },
+    {
+      "scope": "history",
+      "kind": "ipv6",
+      "path": "coldcleaner/reclaim_probe.py",
+      "fingerprint": "71546855d6279ef7",
+      "reason": "NTFS alternate data stream name, not an IP address."
+    },
+    {
+      "scope": "history",
+      "kind": "internal-host",
+      "path": "rules.example.toml",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "history",
+      "kind": "internal-host",
+      "path": "rules.toml",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "history",
+      "kind": "internal-host",
+      "path": "tests/test_hosts.py",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "c033a7efb16d867f",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "1f19107742728ff8",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "ed9203c8078e4c6b",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "66ae9804fdfebde9",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "internal-host",
+      "path": "README.md",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "e1bf92542b227512",
+      "reason": "Generic placeholder macOS home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "internal-host",
+      "path": "README.md",
+      "fingerprint": "95a40ca5edbce963",
+      "reason": "The generic host name local used by the example configuration, not a private machine."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "e1bf92542b227512",
+      "reason": "Generic placeholder macOS home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_core.py",
+      "fingerprint": "b98d692c4574a80e",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_core.py",
+      "fingerprint": "1f3f523579ba76db",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_core.py",
+      "fingerprint": "8d6b26862863e91a",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_integration.py",
+      "fingerprint": "6600e9264f9f11ce",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "8d6b26862863e91a",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "b98d692c4574a80e",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "tree",
+      "kind": "email",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "3de132cd98be7bf2",
+      "reason": "Public Git SSH URL syntax with the fixed git user, not a personal identity."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_core.py",
+      "fingerprint": "b98d692c4574a80e",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_core.py",
+      "fingerprint": "1f3f523579ba76db",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_core.py",
+      "fingerprint": "8d6b26862863e91a",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_integration.py",
+      "fingerprint": "6600e9264f9f11ce",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "8d6b26862863e91a",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "home-path",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "b98d692c4574a80e",
+      "reason": "Generic placeholder home path in a test fixture, not a real account."
+    },
+    {
+      "scope": "history",
+      "kind": "email",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "3de132cd98be7bf2",
+      "reason": "Public Git SSH URL syntax with the fixed git user, not a personal identity."
+    },
+    {
+      "scope": "tree",
+      "kind": "manual-review",
+      "path": ".github/workflows/verify.yml",
+      "fingerprint": "138dada3b6f74cbc",
+      "reason": "Reviewed read-only Coldbox job with same-repository pull request guard and no persisted checkout credential."
+    },
+    {
+      "scope": "tree",
+      "kind": "email",
+      "path": "tests/test_core.py",
+      "fingerprint": "6c56c3de95f09c47",
+      "reason": "A systemd template unit instance name in a test fixture, not an email address."
+    },
+    {
+      "scope": "tree",
+      "kind": "email",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "e4962f40f9a736a1",
+      "reason": "A fake Git SSH remote on the reserved .invalid domain in a test fixture, not a personal identity."
+    },
+    {
+      "scope": "history",
+      "kind": "manual-review",
+      "path": ".github/workflows/verify.yml",
+      "fingerprint": "138dada3b6f74cbc",
+      "reason": "Reviewed read-only Coldbox job with same-repository pull request guard and no persisted checkout credential."
+    },
+    {
+      "scope": "history",
+      "kind": "email",
+      "path": "tests/test_core.py",
+      "fingerprint": "6c56c3de95f09c47",
+      "reason": "A systemd template unit instance name in a test fixture, not an email address."
+    },
+    {
+      "scope": "history",
+      "kind": "email",
+      "path": "tests/test_reclaim.py",
+      "fingerprint": "e4962f40f9a736a1",
+      "reason": "A fake Git SSH remote on the reserved .invalid domain in a test fixture, not a personal identity."
+    }
+  ]
+}
