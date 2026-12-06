@@ -10350,7 +10350,7 @@
       "scope": "tree",
       "kind": "npm-source-declarations-review",
       "path": "locker/gateway/package.json",
-      "fingerprint": "166002973d89cba2",
+      "fingerprint": "5700a6d9e1058387",
       "reason": "Reviewed npm package declarations and bundled third-party licenses in locker."
     },
     {
@@ -10441,7 +10441,7 @@
       "scope": "tree",
       "kind": "npm-source-declarations-review",
       "path": "locker/remote/package.json",
-      "fingerprint": "d09e66213a1b1987",
+      "fingerprint": "d3089ec784e68faf",
       "reason": "Reviewed npm package declarations and bundled third-party licenses in locker."
     },
     {

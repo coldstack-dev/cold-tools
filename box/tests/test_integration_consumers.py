@@ -20,7 +20,8 @@ GUEST_TEMPLATE = '/opt/coldstack/ci/templates/verify-coldbox.yml'
 
 
 def consumer_file(variable, in_ci=None):
-    path = os.environ.get(variable) or (in_ci if os.environ.get('GITHUB_ACTIONS') == 'true' else None)
+    ci_file = in_ci if os.environ.get('GITHUB_ACTIONS') == 'true' and in_ci and Path(in_ci).is_file() else None
+    path = os.environ.get(variable) or ci_file
     if not path:
         raise unittest.SkipTest(f'set {variable} to check the real file')
     return Path(path).read_text()

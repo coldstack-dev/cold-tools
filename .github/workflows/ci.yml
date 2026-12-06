@@ -35,13 +35,13 @@ jobs:
           python-version: "3.14"
 
       - name: Install system test dependencies
-        if: matrix.tool == 'cleaner' || matrix.tool == 'verify'
+        if: matrix.tool == 'cleaner' || matrix.tool == 'fix' || matrix.tool == 'verify'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bubblewrap zstd
 
-      - name: Allow bubblewrap user namespaces on Ubuntu 24.04
-        if: matrix.tool == 'verify'
+      - name: Allow bubblewrap user namespaces on Ubuntu 24.04+
+        if: matrix.tool == 'fix' || matrix.tool == 'verify'
         run: |
           if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
