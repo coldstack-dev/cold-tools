@@ -38,7 +38,7 @@ jobs:
         if: matrix.tool == 'cleaner' || matrix.tool == 'fix' || matrix.tool == 'verify'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bubblewrap zstd
+          sudo apt-get install -y --no-install-recommends bubblewrap python3-venv python3-pytest zstd
 
       - name: Allow bubblewrap user namespaces on Ubuntu 24.04+
         if: matrix.tool == 'fix' || matrix.tool == 'verify'
