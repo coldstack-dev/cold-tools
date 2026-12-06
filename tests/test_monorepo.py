@@ -1,9 +1,9 @@
 """Monorepo-level structure, license, and hygiene checks for cold-tools."""
 
-from pathlib import Path
 import re
 import unittest
-
+from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 APACHE_TOOLS = ("guard", "cleaner", "fix", "verify", "rewind", "box")
@@ -58,10 +58,108 @@ class MonorepoStructureTests(unittest.TestCase):
         self.assertTrue(ci_path.is_file(), "missing .github/workflows/ci.yml")
         text = ci_path.read_text(encoding="utf-8")
         self.assertIn("contents: read", text)
-        uses = re.findall(r"^\s*-?\s*uses:\s*([^\s#]+)", text, re.M)
+        uses = re.findall(r"^\s*-?\s*uses:\s*([^\s#]+)", text, re.MULTILINE)
         self.assertTrue(uses, "ci.yml must declare at least one action")
         for ref in uses:
             self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$", f"unpinned action: {ref}")
+
+    def test_markdown_relative_links_and_anchors(self):
+        def slug(heading: str) -> str:
+            text = heading.strip()
+            text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", text)
+            text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+            text = re.sub(r"`([^`]*)`", r"\1", text)
+            text = re.sub(r"<[^>]+>", "", text)
+            text = re.sub(r"[^\w\s-]", "", text.lower())
+            return text.replace(" ", "-")
+
+        def extract_anchors(path: Path) -> set[str]:
+            anchors: set[str] = set()
+            counts: dict[str, int] = {}
+            in_fence = False
+            fence_char = ""
+            fence_len = 0
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                fence = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+                if fence:
+                    tok = fence.group(1)
+                    if not in_fence:
+                        in_fence = True
+                        fence_char = tok[0]
+                        fence_len = len(tok)
+                    elif tok[0] == fence_char and len(tok) >= fence_len and line.strip() == tok:
+                        in_fence = False
+                    continue
+                if in_fence:
+                    continue
+                heading = re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
+                if heading:
+                    s = slug(heading.group(1))
+                    if s in counts:
+                        counts[s] += 1
+                        anchors.add(f"{s}-{counts[s]}")
+                    else:
+                        counts[s] = 0
+                        anchors.add(s)
+                for attr_id in re.findall(r'(?:id|name)=["\']([^"\']+)["\']', line):
+                    anchors.add(attr_id)
+            return anchors
+
+        anchor_cache: dict[Path, set[str]] = {}
+        errors: list[str] = []
+        checked = 0
+        for md in sorted(ROOT.rglob("*.md")):
+            rel = md.relative_to(ROOT)
+            if ".git" in rel.parts:
+                continue
+            # Skip synthetic rule test fixtures under fix/library/*/fixtures/
+            if rel.parts[:2] == ("fix", "library") and "fixtures" in rel.parts:
+                continue
+            in_fence = False
+            fence_char = ""
+            fence_len = 0
+            for lineno, line in enumerate(md.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                fence = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+                if fence:
+                    tok = fence.group(1)
+                    if not in_fence:
+                        in_fence = True
+                        fence_char = tok[0]
+                        fence_len = len(tok)
+                    elif tok[0] == fence_char and len(tok) >= fence_len and line.strip() == tok:
+                        in_fence = False
+                    continue
+                if in_fence:
+                    continue
+                clean = re.sub(r"`[^`]*`", "", line)
+                for match in re.finditer(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", clean):
+                    target = match.group(1).strip("<>")
+                    if target.startswith(("http://", "https://", "mailto:", "tel:", "data:")):
+                        continue
+                    checked += 1
+                    path_part, _, anchor = target.partition("#")
+                    path_part = unquote(path_part)
+                    if not path_part:
+                        resolved = md
+                    elif path_part.startswith("/"):
+                        resolved = (ROOT / path_part.lstrip("/")).resolve()
+                    else:
+                        resolved = (md.parent / path_part).resolve()
+                    if not resolved.exists():
+                        errors.append(f"{rel.as_posix()}:{lineno}: dead relative link {target!r}")
+                        continue
+                    if anchor:
+                        anchor_file = resolved / "README.md" if resolved.is_dir() else resolved
+                        if not anchor_file.is_file():
+                            errors.append(f"{rel.as_posix()}:{lineno}: anchor target missing {target!r}")
+                            continue
+                        if anchor_file.suffix.lower() == ".md":
+                            if anchor_file not in anchor_cache:
+                                anchor_cache[anchor_file] = extract_anchors(anchor_file)
+                            if anchor not in anchor_cache[anchor_file]:
+                                errors.append(f"{rel.as_posix()}:{lineno}: broken anchor {target!r}")
+        self.assertGreater(checked, 0)
+        self.assertEqual(errors, [], "Broken markdown links/anchors:\n" + "\n".join(errors))
 
 
 if __name__ == "__main__":

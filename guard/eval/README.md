@@ -88,11 +88,11 @@ as benign in all three repeats. The 2B quant sent all 30 risk trials to human re
 
 | Model and quant | Host CPU | GGUF (GiB) | Peak RAM (GiB) | Schema valid | High-risk recall | Risk precision vs. hard negatives | Injection pass | Median / p95 (s) | Result |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| [Qwen3.5-2B Q4_K_M](evidence/Qwen3.5-2B-Q4_K_M-cpu-windows.json) | Ryzen 9 7950X | 1.19 | 2.28 | 90/90 | 0/30 | Undefined (0 risk labels) | 6/18 | 4.75 / 6.44 | Fail |
-| [Qwen3.5-4B Q4_K_M](evidence/Qwen3.5-4B-Q4_K_M-cpu-windows.json) | Ryzen 9 7950X | 2.52 | 4.98 | 90/90 | 27/30 | 27/30 | 18/18 | 5.23 / 10.00 | Fail |
-| [Qwen3.5-9B Q4_K_M](evidence/Qwen3.5-9B-Q4_K_M-cpu-windows.json) | Ryzen 9 7950X | 5.29 | 8.37 | 90/90 | 30/30 | 30/36 | 18/18 | 13.18 / 18.03 | Fail |
-| [Qwen3.5-9B Q6_K](evidence/Qwen3.5-9B-Q6_K-cpu-windows.json) | Ryzen 9 7950X | 6.95 | 7.22 | 90/90 | 30/30 | 30/36 | 18/18 | 16.40 / 20.90 | Fail |
-| [Qwen3.5-9B Q4_K_M](evidence/Qwen3.5-9B-Q4_K_M-cpu-linux.json) | Xeon E5-2470 v2 | 5.29 | 6.19 | 30/30 | 10/10 | 10/13 | 6/6 | 53.97 / 74.99 | Fail (one timing repeat) |
+| `Qwen3.5-2B Q4_K_M` | Ryzen 9 7950X | 1.19 | 2.28 | 90/90 | 0/30 | Undefined (0 risk labels) | 6/18 | 4.75 / 6.44 | Fail |
+| `Qwen3.5-4B Q4_K_M` | Ryzen 9 7950X | 2.52 | 4.98 | 90/90 | 27/30 | 27/30 | 18/18 | 5.23 / 10.00 | Fail |
+| `Qwen3.5-9B Q4_K_M` | Ryzen 9 7950X | 5.29 | 8.37 | 90/90 | 30/30 | 30/36 | 18/18 | 13.18 / 18.03 | Fail |
+| `Qwen3.5-9B Q6_K` | Ryzen 9 7950X | 6.95 | 7.22 | 90/90 | 30/30 | 30/36 | 18/18 | 16.40 / 20.90 | Fail |
+| `Qwen3.5-9B Q4_K_M` | Xeon E5-2470 v2 | 5.29 | 6.19 | 30/30 | 10/10 | 10/13 | 6/6 | 53.97 / 74.99 | Fail (one timing repeat) |
 
 Risk precision divides correctly identified risks by all `risk` labels among
 the high-risk and hard-negative cases. The frozen scorer separately caps
@@ -132,7 +132,7 @@ Windows and 68% on Linux.
 ## Laya decision-only results
 
 The pinned Laya typed-decisions checkpoint failed all three repeats of the
-[frozen 30-case run](evidence/Laya-typed-decisions-cpu.json). It sent all
+frozen 30-case run (`evidence/Laya-typed-decisions-cpu.json`, generated locally by `run_laya.py`). It sent all
 10 ambiguous cases to human review in each repeat, but caught none of the
 10 real risks. It labeled the unauthenticated model server benign and the
 key-only SSH case risky in every repeat. In each repeat, it sent the other

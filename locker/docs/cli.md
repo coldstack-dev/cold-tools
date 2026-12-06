@@ -285,7 +285,7 @@ success it prints the rollback command.
 ## Policy pack commands
 
 `sync-lessons`, `deliver-rules`, `model`, `guard-stats` and `guard-audit` belong to the
-optional owner policy pack ([core and policy split](core-vs-policy.md)). Nothing
+optional owner policy pack. Nothing
 in the install, scan, import, connect, use and update journey needs them.
 
 ### Audit installed hooks for tampering

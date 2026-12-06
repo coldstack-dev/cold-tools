@@ -218,7 +218,7 @@ on this mirror.
 
 ### Portable delivery receipt
 
-The [synthetic JSON receipt](verification/lesson-delivery-receipt.json) maps
+The synthetic JSON receipt (`verification/lesson-delivery-receipt.json`) maps
 the CL-15 lesson record and its completed delivery registration to metadata
 another product can read without a Coldlocker installation. Receipt
 `schema_version` identifies this JSON layout independently of the lesson
