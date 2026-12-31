@@ -1,3 +1,7 @@
+> **Archived:** The Cold tools are being consolidated into the unified public monorepo at **[coldstack-dev/coldstack](https://github.com/coldstack-dev/coldstack)** and indexed at **[coldstack.dev/tools](https://coldstack.dev/tools)**.
+
+---
+
 # Cold tools
 
 **8 standalone local-first developer and agent-ops CLIs from ColdStack.** Zero cloud lock-in. Each tool runs on your own machine, works on its own, and ships with its own README and test suite.
